@@ -1,102 +1,93 @@
-# Cloudflare Worker example
+# Octoevents Cloudflare Worker example
 
-The receiver on `wasm32-unknown-unknown`, as a GitHub App's receiver: a Worker that verifies every request,
-forwards each envelope its dispatcher is handed to a [Restate](https://restate.dev) virtual object keyed by the
-installation ID, over the crate's wire format from the dispatcher's `always` tier, then routes it to a handler over a
-consumer-defined view of the `installation` payload.
-A delivery with no installation ID has no object to go to and is answered 500;
-the `ping` GitHub sends on creating the webhook is answered 204 by the receiver before the dispatcher.
+**Verify a GitHub App webhook with [octoevents](../../README.md) and forward it to [Restate](https://restate.dev).**
 
-A handler wrapping the dispatcher logs each failed delivery's ID, dispatch error and source chain to the Worker console,
-then returns the error for the receiver to answer 500.
-Read these in `wrangler dev` locally or with `npx wrangler tail` for a deployed Worker.
+Start with a signed `ping`. It needs neither a GitHub App nor a Restate
+server. Then send an installation event to see where forwarding begins.
 
-This is a package of its own, not a member of the repository's workspace: it has a `cdylib` target,
-its own lockfile and a wasm-only dependency (`worker`),
-so `cargo run --example worker` from the repository root does not find it.
-Every command below runs from this directory.
+[Project](../../README.md) · [Documentation](../../docs/guide.md) · [API reference](https://docs.rs/octoevents)
 
-## Build
+## Run locally
 
-The `wasm32-unknown-unknown` target and [`worker-build`](https://github.com/cloudflare/workers-rs)
-(which `wrangler` runs through `[build]` in `wrangler.toml`):
+Use Rust, Node.js and npm. This standalone package uses `worker` 0.8,
+so it needs the 0.8 series of `worker-build`. Run these commands from
+`examples/worker/`:
 
-```console
+```bash
 rustup target add wasm32-unknown-unknown
-cargo install worker-build
+cargo install worker-build --version 0.8.7 --locked
 ```
 
-A type check needs neither `wrangler` nor `worker-build`:
+Add `GITHUB_WEBHOOK_SECRET=development-secret` to the local `.dev.vars`
+file, creating it if needed. Use this example value only for the local
+requests below. Start the server:
 
-```console
-cargo check --target wasm32-unknown-unknown
-```
-
-## Run
-
-Install Node.js and npm for the `npx wrangler` commands.
-Deployment also requires a Cloudflare account and `npx wrangler login`.
-
-The Worker reads two bindings: `GITHUB_WEBHOOK_SECRET`, a secret, and `RESTATE_OBJECT_URL`, a plain variable,
-the ingress URL of the virtual object envelopes are forwarded to.
-While it points at nothing, every verified delivery that reaches the dispatcher answers 500;
-a refused request is still 401 or 400, and a verified `ping` still 204, so those three are not a sign of a broken URL.
-`[vars]` in `wrangler.toml` sets the URL to a local Restate's ingress, for `wrangler dev`.
-The secret is never put in `wrangler.toml`; for local development it goes in a `.dev.vars` file,
-which `wrangler dev` reads and `.gitignore` excludes:
-
-```console
-echo 'GITHUB_WEBHOOK_SECRET=development-secret' > .dev.vars
+```bash
 npx wrangler dev
 ```
 
-A deployment uploads the secret once and gives the URL of a Restate the Worker can reach,
-since the `[vars]` default is a localhost one:
+### Verify a ping
 
-```console
-npx wrangler secret put GITHUB_WEBHOOK_SECRET
-npx wrangler deploy --var RESTATE_OBJECT_URL:https://<restate-ingress>/GitHubInstallation
+In another Bash terminal with `curl` and OpenSSL, send a signed request.
+Use the address printed by Wrangler if your port differs.
+
+```bash
+send_event() {
+  local signature
+  signature=$(printf '%s' "$2" | openssl dgst -sha256 -hmac development-secret | sed 's/^.* //')
+  curl -i http://localhost:8787 \
+    -H 'content-type: application/json' \
+    -H "x-github-event: $1" \
+    -H 'x-github-delivery: 72d3162e-cc78-11e3-81ab-4c9367dc0958' \
+    -H "x-hub-signature-256: sha256=$signature" \
+    --data-binary "$2"
+}
+send_event ping '{"zen":"Keep it simple."}'
 ```
 
-(or an `[env.<name>.vars]` block in `wrangler.toml` and `wrangler deploy --env <name>`).
+Expect **204**. The receiver verifies the signature and answers `ping`
+before dispatch, so this check works even when Restate is offline.
 
-Before exposing the destination, authenticate and authorize this Worker at its ingress.
-The example sends no application-level destination credential;
-configure the destination's access controls and the corresponding Worker request credentials for your deployment.
-Deserializing the wire format does not reverify GitHub's signature; follow the
-[trusted-hop guidance](../../docs/security.md#trusted-internal-forwarding).
+### Forward an installation event
 
-With `wrangler dev` listening on `http://localhost:8787`
-and a Restate server at the `[vars]` URL with a `GitHubInstallation` virtual object whose `receive` handler accepts the
-POST, a synthetic `installation.created` delivery, signed the way GitHub signs, exercises both handlers and is answered
-204; `openssl` computes the HMAC the crate's `Verifier::sign` would.
-Without the Restate server the same request is answered 500: the fetch in `Forward` fails,
-and since the first error ends the dispatch, `InstallationLog` never runs.
-That 500 is the forwarder working as documented, not the Worker running end to end.
+In the same terminal, use the function again:
 
-```console
-body='{"action":"created","installation":{"id":42,"account":{"login":"octocat"}},"sender":{"id":1,"login":"octocat"}}'
-signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac development-secret | sed 's/^.* //')
-curl -i http://localhost:8787 \
-  -H 'content-type: application/json' \
-  -H 'x-github-event: installation' \
-  -H 'x-github-delivery: 72d3162e-cc78-11e3-81ab-4c9367dc0958' \
-  -H "x-hub-signature-256: sha256=$signature" \
-  --data "$body"
+```bash
+send_event installation '{"action":"created","installation":{"id":42,"account":{"login":"octocat"}},"sender":{"id":1,"login":"octocat"}}'
 ```
 
-Change the secret on either side and the same request is answered 401.
+Without Restate, expect **500** and a forwarding error in the Wrangler
+console. For **204**, run a `GitHubInstallation` virtual object whose
+`receive` handler accepts the forwarded envelope at the URL below.
 
-The repository README's `gh webhook forward` line does not exercise this Worker: it creates a repository webhook,
-and a repository webhook's deliveries carry no installation ID, so `Forward` answers each with 500
-(and `installation` is an event only a GitHub App receives).
-Real deliveries come from a GitHub App whose webhook URL points at the deployed Worker,
-or at `wrangler dev` through a tunnel.
+## Configuration
 
-## Editor
+| Variable | Required | Description |
+|---|---|---|
+| `GITHUB_WEBHOOK_SECRET` | All requests | The Worker reads this secret binding on each request. Keep it in `.dev.vars` locally. |
+| `RESTATE_OBJECT_URL` | All requests | [wrangler.toml](wrangler.toml) sets `http://localhost:8080/GitHubInstallation`. Only forwarded events need the service running. |
 
-The handler's future awaits a JavaScript promise, which is `!Send`; that compiles for `wasm32`,
-where the crate's `MaybeSend` bound is empty, and is an error on the host target.
-Point rust-analyzer at the target the build uses, which `.vscode/settings.json` here does for VS Code
-(`"rust-analyzer.cargo.target": "wasm32-unknown-unknown"`); other editors set the same rust-analyzer option.
-The comment at the top of `src/lib.rs` says what the diagnostic looks like when the editor is left on the host target.
+## How it works
+
+1. The [Worker](src/lib.rs) verifies the incoming request and creates an `Envelope`.
+2. `Forward` posts the serialized envelope to `{RESTATE_OBJECT_URL}/42/receive` for installation `42`. A missing installation ID or a failed POST stops dispatch.
+3. After a successful POST, `InstallationLog` handles the installation event. On failure, the console shows the delivery ID and error chain.
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| `401` | Match the local secret to the one in `send_event`. Sign exactly the bytes you send. |
+| `400` | Check the JSON content type, delivery headers and payload. |
+| `500` | Check the console for a missing installation ID, unreachable ingress or non-2xx response. A repository webhook forwarded by `gh webhook forward` lacks the required installation ID. |
+| The editor reports a `!Send` future | Set `rust-analyzer.cargo.target` to `wasm32-unknown-unknown`. The Worker awaits JavaScript promises. Check with `cargo check --target wasm32-unknown-unknown`. |
+
+## Limitations
+
+The sample sends no destination credentials. Only accept forwarded envelopes
+from an authorized Worker. Deserialization does not verify GitHub's signature again.
+
+## Further reading
+
+- [Protect the forwarding hop](../../docs/security.md#trusted-internal-forwarding)
+- [Connect a GitHub App and deploy the Worker](../../docs/worker-deployment.md)

@@ -9,7 +9,7 @@ HTTP responses intentionally carry no diagnostic body.
 
 Add `tracing` to octoevents' features and depend on the subscriber:
 
-```console
+```bash
 cargo add octoevents --features tower,tracing
 cargo add tracing-subscriber
 ```
@@ -35,7 +35,7 @@ Use DEBUG when you need the verify span's body length, secret count and verifica
 
 From a repository clone:
 
-```console
+```bash
 cargo run --example observability --features tracing
 cargo test --example observability --features tracing
 ```
