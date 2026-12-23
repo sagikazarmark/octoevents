@@ -168,8 +168,8 @@ The
 [`EventMeta` reference](https://docs.rs/octoevents/latest/octoevents/struct.EventMeta.html)
 defines the decode and what makes it fail.
 
-For the views below, add `serde = { version = "1", features = ["derive"] }` to your dependencies. octoevents' default
-`derive` feature supplies `Payload`.
+For the views below, run `cargo add serde --features derive`.
+octoevents' default `derive` feature supplies `Payload`.
 
 A `Payload` is a serde view over the fields a handler reads,
 declaring the event kind it decodes with `#[derive(Payload)]` and `#[payload(EventKind::..)]`.
@@ -301,16 +301,17 @@ let dispatcher = Dispatcher::builder()
 With the `octocrab` feature, octocrab's `WebhookEvent` is an input
 (on its own or inside `Event`)
 and its per-kind payload structs (`PullRequestWebhookEventPayload`, ...) are payloads,
-so nothing needs to be written for a handler over a whole event. octocrab goes in your own `[dependencies]` to name its
-types.
+so nothing needs to be written for a handler over a whole event. Add octocrab
+directly to name its types. `cargo pkgid` picks the same release that Cargo
+resolved for octoevents, so the two crates share the same types.
 
-Use octocrab `0.54`.
-Its default features already select a JWT backend. octoevents selects none,
+Octocrab's default features already select a JWT backend. octoevents selects none,
 so an application can use either of octocrab's backends without a feature conflict.
 If you disable octocrab's defaults, select exactly one backend yourself, even when you only use its models:
 
-```toml
-octocrab = { version = "0.54", default-features = false, features = ["jwt-rust-crypto"] }
+```bash
+cargo add octoevents --features octocrab
+cargo add "$(cargo pkgid octocrab | cut -d'#' -f2)" --no-default-features --features jwt-rust-crypto
 ```
 
 `jwt-rust-crypto` supports wasm; native applications can instead select `jwt-aws-lc-rs`.
@@ -587,7 +588,7 @@ The custom reporting above works without `tracing`.
 
 **Your own error type.**
 A handler with dependencies usually has one, and `thiserror` derives it
-(add `thiserror = "2"` to your dependencies);
+(run `cargo add thiserror`);
 the dispatcher asks nothing more of it than `Error + Send + Sync + 'static` (`Error + 'static` on `wasm32`).
 Behind a `DispatchError` it is boxed, and a policy that wants it back downcasts the source:
 
@@ -666,7 +667,7 @@ which goes on the request as the `X-Hub-Signature-256` value,
 so the test signs with the verifier the receiver is built with; a request needs four headers,
 whose names `octoevents::header` spells.
 `receive` takes any `http_body::Body` over `Bytes`, and `String` is one, so the test needs no axum.
-With `http = "1"` as a dev-dependency:
+Run `cargo add --dev http` before adding the test:
 
 ```rust,ignore
 use octoevents::{Action, Dispatcher, EventKind, Verifier, WebhookReceiverBuilder, WebhookSecret, header};
