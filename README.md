@@ -105,6 +105,7 @@ observability example runs entirely in memory.
 | [Dispatcher](examples/dispatcher.rs) | Route by kind and action with fallback handlers. | `cargo run --example dispatcher --features tower` |
 | [Policy](examples/policy_seam.rs) | Apply application policy around the dispatcher. | `cargo run --example policy_seam --features tower,octocrab` |
 | [Observability](examples/observability.rs) | Inspect tracing output without GitHub. | `cargo run --example observability --features tracing` |
+| [Cloudflare Worker](examples/worker/README.md) | Verify a ping locally, then forward an installation event to Restate. | [Run with Wrangler](examples/worker/README.md#run-locally) |
 
 ## Documentation
 
@@ -116,7 +117,7 @@ observability example runs entirely in memory.
 | Diagnose a refused or failed delivery | [Observability](docs/observability.md) |
 | Persist, deduplicate and recover work | [Durable receipt and recovery](docs/recovery.md) |
 | Review authorization or rotate secrets | [Security](docs/security.md) |
-| Run on Cloudflare Workers | [Worker guide](examples/worker/README.md) |
+| Run on Cloudflare Workers | [Local example](examples/worker/README.md) · [Deployment guide](docs/worker-deployment.md) |
 | Upgrade | [Release notes](https://github.com/sagikazarmark/octoevents/releases) |
 
 ## Feature flags
