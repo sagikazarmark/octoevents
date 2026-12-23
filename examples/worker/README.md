@@ -21,14 +21,14 @@ Every command below runs from this directory.
 The `wasm32-unknown-unknown` target and [`worker-build`](https://github.com/cloudflare/workers-rs)
 (which `wrangler` runs through `[build]` in `wrangler.toml`):
 
-```console
+```bash
 rustup target add wasm32-unknown-unknown
 cargo install worker-build
 ```
 
 A type check needs neither `wrangler` nor `worker-build`:
 
-```console
+```bash
 cargo check --target wasm32-unknown-unknown
 ```
 
@@ -45,7 +45,7 @@ a refused request is still 401 or 400, and a verified `ping` still 204, so those
 The secret is never put in `wrangler.toml`; for local development it goes in a `.dev.vars` file,
 which `wrangler dev` reads and `.gitignore` excludes:
 
-```console
+```bash
 echo 'GITHUB_WEBHOOK_SECRET=development-secret' > .dev.vars
 npx wrangler dev
 ```
@@ -53,7 +53,7 @@ npx wrangler dev
 A deployment uploads the secret once and gives the URL of a Restate the Worker can reach,
 since the `[vars]` default is a localhost one:
 
-```console
+```bash
 npx wrangler secret put GITHUB_WEBHOOK_SECRET
 npx wrangler deploy --var RESTATE_OBJECT_URL:https://<restate-ingress>/GitHubInstallation
 ```
@@ -74,7 +74,7 @@ Without the Restate server the same request is answered 500: the fetch in `Forwa
 and since the first error ends the dispatch, `InstallationLog` never runs.
 That 500 is the forwarder working as documented, not the Worker running end to end.
 
-```console
+```bash
 body='{"action":"created","installation":{"id":42,"account":{"login":"octocat"}},"sender":{"id":1,"login":"octocat"}}'
 signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac development-secret | sed 's/^.* //')
 curl -i http://localhost:8787 \

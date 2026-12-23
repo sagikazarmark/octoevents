@@ -99,19 +99,19 @@ You will also open an issue.
 
 In one terminal, start the application created in the README:
 
-```console
+```bash
 GITHUB_WEBHOOK_SECRET=development-secret cargo run
 ```
 
 Alternatively, **from a clone of this repository**, run the equivalent example:
 
-```console
+```bash
 GITHUB_WEBHOOK_SECRET=development-secret cargo run --example quickstart --features tower
 ```
 
 In another, forward `issues` events from your repository, signed with the same secret:
 
-```console
+```bash
 gh extension install cli/gh-webhook
 gh webhook forward --repo=<owner>/<repo> --events=issues \
   --url=http://127.0.0.1:3000/webhook --secret=development-secret
@@ -137,7 +137,7 @@ The other examples build on the quickstart, in this order, and each carries test
   Forward `pull_request` events to it; a repository webhook, which is what `gh webhook forward` creates,
   carries no installation ID, so its labeler prints a skip line where a GitHub App's deliveries would be labeled.
 
-```console
+```bash
 GITHUB_WEBHOOK_SECRET=development-secret cargo run --example dispatcher --features tower
 GITHUB_WEBHOOK_SECRET=development-secret cargo run --example policy_seam --features tower,octocrab
 ```
