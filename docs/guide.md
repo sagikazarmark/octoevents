@@ -2,7 +2,7 @@
 
 [Documentation index](../README.md#documentation) · [API reference](https://docs.rs/octoevents/latest/octoevents/)
 
-Start with the [quickstart](../README.md#quickstart), then choose your task:
+Start with the [quick start](../README.md#quick-start), then choose your task:
 
 - [Receive a real GitHub delivery](#try-it)
 - [Decode a custom payload view](#handlers)
@@ -814,5 +814,5 @@ where Probot runs every matching handler and aggregates their errors.
 
 ## Cargo features
 
-See the [feature overview](../README.md#cargo-features) and
+See the [feature overview](../README.md#feature-flags) and
 [API feature reference](https://docs.rs/octoevents/latest/octoevents/#features).
