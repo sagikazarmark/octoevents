@@ -137,7 +137,6 @@ all-features = true
 features = ["octocrab/jwt-rust-crypto"]
 
 [workspace.metadata.release]
-sign-commit = true
 shared-version = true
 consolidate-commits = true
 allow-branch = ["main"]
