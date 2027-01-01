@@ -7,7 +7,7 @@ does not provide the installation ID used to select a Restate object.
 ## Prepare the destination
 
 Choose a Restate ingress the Worker can reach. The local `localhost` default
-in [wrangler.toml](../examples/worker/wrangler.toml) only works in development.
+in [cloudflare.config.ts](../examples/worker/cloudflare.config.ts) only works in development.
 The `GitHubInstallation` virtual object's `receive` handler must accept the
 serialized `Envelope` as JSON at `/{installation_id}/receive` under that
 object's URL and return a 2xx response on success.
@@ -24,24 +24,28 @@ From `examples/worker/`, sign in to your Cloudflare account. At the secret
 prompt, enter the webhook secret configured for your GitHub App.
 
 ```bash
-npx wrangler login
-npx wrangler secret put GITHUB_WEBHOOK_SECRET
+npm ci --ignore-scripts
+npx cf auth login
+npx wrangler secret put GITHUB_WEBHOOK_SECRET --name octoevents-worker-example
 ```
 
-Replace the example hostname with your ingress before deploying:
+Build the Worker from the repository root in `devenv shell`, then deploy from
+the example directory. Replace the example hostname with your ingress:
 
 ```bash
-npx wrangler deploy --var RESTATE_OBJECT_URL:https://restate.example.com/GitHubInstallation
+cd ../..
+just build-worker
+cd examples/worker
+RESTATE_OBJECT_URL=https://restate.example.com/GitHubInstallation npx cf deploy
 ```
 
-Alternatively, put `RESTATE_OBJECT_URL` in `[env.<name>.vars]` in
-`wrangler.toml` and use the same `--env <name>` for both the secret and
-deployment commands. Keep `GITHUB_WEBHOOK_SECRET` out of the config file.
+Keep `GITHUB_WEBHOOK_SECRET` out of the config file. The CLI uses the
+Nix-built modules staged in `build/`.
 
 ## Check delivery
 
 Set the GitHub App's webhook URL to the deployed Worker URL. To try a
-local Worker instead, point the App at a tunnel to `wrangler dev`.
+local Worker instead, point the App at a tunnel to `wrangler dev --experimental-new-config`.
 
 The initial `ping` should return **204**. To verify the entire path,
 check a delivery with an installation ID and confirm that Restate received

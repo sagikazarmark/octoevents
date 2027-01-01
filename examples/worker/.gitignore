@@ -1,2 +1,5 @@
 /build/
 /.dev.vars
+/.cloudflare/
+/.wrangler/
+/node_modules/

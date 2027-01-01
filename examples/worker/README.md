@@ -9,21 +9,15 @@ server. Then send an installation event to see where forwarding begins.
 
 ## Run locally
 
-Use Rust, Node.js and npm. This standalone package uses `worker` 0.8,
-so it needs the 0.8 series of `worker-build`. Run these commands from
-`examples/worker/`:
+The root devenv provides the WASM target, Node.js and the `worker-build`
+version selected by the example's `Cargo.lock`. The startup task runs
+`just build-worker` to stage the Nix output before Wrangler starts.
+Add `GITHUB_WEBHOOK_SECRET=development-secret` to `examples/worker/.dev.vars`,
+creating it if needed. Use this example value only for the local
+requests below. Start the server from the repository root:
 
 ```bash
-rustup target add wasm32-unknown-unknown
-cargo install worker-build --version 0.8.7 --locked
-```
-
-Add `GITHUB_WEBHOOK_SECRET=development-secret` to the local `.dev.vars`
-file, creating it if needed. Use this example value only for the local
-requests below. Start the server:
-
-```bash
-npx wrangler dev
+devenv up worker:serve
 ```
 
 ### Verify a ping
@@ -65,7 +59,7 @@ console. For **204**, run a `GitHubInstallation` virtual object whose
 | Variable | Required | Description |
 |---|---|---|
 | `GITHUB_WEBHOOK_SECRET` | All requests | The Worker reads this secret binding on each request. Keep it in `.dev.vars` locally. |
-| `RESTATE_OBJECT_URL` | All requests | [wrangler.toml](wrangler.toml) sets `http://localhost:8080/GitHubInstallation`. Only forwarded events need the service running. |
+| `RESTATE_OBJECT_URL` | All requests | [cloudflare.config.ts](cloudflare.config.ts) defaults to `http://localhost:8080/GitHubInstallation`. Only forwarded events need the service running. |
 
 ## How it works
 

@@ -4,7 +4,25 @@ default:
     @just --list --unsorted
 
 # Run all CI jobs.
-ci: fmt check clippy test doc build
+ci: check-workflows fmt check clippy test doc build audit deny worker-check
+
+audit:
+    cargo audit
+
+deny:
+    cargo deny check
+
+# Stage the Nix-built Worker for local Wrangler and packaging.
+build-worker:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(devenv build --no-tui outputs.worker | jq -er '."outputs.worker"')
+    rm -rf examples/worker/build
+    cp -R "$out" examples/worker/build
+    chmod -R u+w examples/worker/build
+
+worker-check: build-worker
+    cargo check --locked --manifest-path examples/worker/Cargo.toml --target wasm32-unknown-unknown
 
 # Build the workspace.
 build:
@@ -31,3 +49,7 @@ test:
 doc:
     cargo hack doc --package octoevents --each-feature --features 'octocrab?/jwt-rust-crypto' --no-deps --locked
     cargo hack doc --package octoevents-derive --each-feature --no-deps --locked
+
+# Validate GitHub Actions workflows.
+check-workflows:
+    actionlint .github/workflows/*.yaml
