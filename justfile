@@ -26,7 +26,7 @@ worker-check: build-worker
 
 # Build the workspace.
 build:
-    cargo build --workspace --all-features --features octocrab/jwt-rust-crypto --locked
+    cargo build --workspace --all-features --locked
 
 # Check formatting.
 fmt:
@@ -47,8 +47,7 @@ test:
 # Run rustdoc.
 [env("RUSTDOCFLAGS", "--deny warnings")]
 doc:
-    cargo hack doc --package octoevents --each-feature --features 'octocrab?/jwt-rust-crypto' --no-deps --locked
-    cargo hack doc --package octoevents-derive --each-feature --no-deps --locked
+    cargo hack doc --workspace --each-feature --no-deps --locked
 
 # Validate GitHub Actions workflows.
 check-workflows:
