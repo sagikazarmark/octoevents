@@ -19,6 +19,12 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: npm
+    directory: /examples/worker
+    schedule: {interval: daily}
+    groups:
+      cloudflare: {patterns: ["cf", "wrangler"]}
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -305,17 +305,16 @@ so nothing needs to be written for a handler over a whole event. Add octocrab
 directly to name its types. `cargo pkgid` picks the same release that Cargo
 resolved for octoevents, so the two crates share the same types.
 
-Octocrab's default features already select a JWT backend. octoevents selects none,
-so an application can use either of octocrab's backends without a feature conflict.
-If you disable octocrab's defaults, select exactly one backend yourself, even when you only use its models:
+If you only need the webhook models, disable Octocrab's default features.
+The models work without a JWT backend:
 
 ```bash
 cargo add octoevents --features octocrab
-cargo add "$(cargo pkgid octocrab | cut -d'#' -f2)" --no-default-features --features jwt-rust-crypto
+cargo add "$(cargo pkgid octocrab | cut -d'#' -f2)" --no-default-features
 ```
 
-`jwt-rust-crypto` supports wasm; native applications can instead select `jwt-aws-lc-rs`.
-Do not enable both.
+If you also use Octocrab for GitHub App authentication, choose a JWT backend
+on your application's Octocrab dependency.
 
 ```rust
 use octocrab::models::webhook_events::{WebhookEvent, payload::PullRequestWebhookEventPayload};

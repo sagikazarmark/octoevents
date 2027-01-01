@@ -131,8 +131,8 @@ observability example runs entirely in memory.
 | `tracing` | | Emit receive, verify, and dispatch spans and failed-delivery events. |
 
 With defaults disabled, verification, envelopes, dispatch, and `receive_bytes`
-remain available. See the [API feature reference](https://docs.rs/octoevents/latest/octoevents/#features)
-for the octocrab backend requirements.
+remain available. See the [guide](docs/guide.md#octocrab-payloads) for how to
+use Octocrab's webhook models without a JWT backend.
 
 ## Platform support
 
