@@ -76,11 +76,11 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Check
+      - name: Check feature combinations
         run: just check
 
   test:
-    name: Test
+    name: Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -88,7 +88,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Test
+      - name: Run tests
         run: just test
 
   clippy:
@@ -100,11 +100,11 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Clippy
+      - name: Run Clippy
         run: just clippy
 
   doc:
-    name: Doc
+    name: Docs
     runs-on: ubuntu-latest
 
     steps:
@@ -112,7 +112,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Doc
+      - name: Build documentation
         run: just doc
 
   dependencies:
